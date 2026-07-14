@@ -35,8 +35,9 @@
   let running = false
 
   function sendVolume(volume) {
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'noise-volume', volume }, '*')
+    var target = window.opener || window.parent
+    if (target && target !== window) {
+      target.postMessage({ type: 'noise-volume', volume }, '*')
     }
     el.textContent = Math.round(volume)
     if (volume < 30) {

@@ -5,7 +5,7 @@ export default function NoiseMeter({ noiseMeterUrl, isStudentView }) {
   const [volume, setVolume] = useState(-2)
   const [active, setActive] = useState(false)
   const [error, setError] = useState(null)
-  const iframeRef = useRef(null)
+  const popupRef = useRef(null)
 
   useEffect(() => {
     const handler = (e) => {
@@ -24,18 +24,37 @@ export default function NoiseMeter({ noiseMeterUrl, isStudentView }) {
     return () => window.removeEventListener('message', handler)
   }, [])
 
+  useEffect(() => {
+    return () => {
+      if (popupRef.current && !popupRef.current.closed) {
+        popupRef.current.close()
+      }
+    }
+  }, [])
+
   const toggleMic = useCallback(() => {
-    if (!iframeRef.current) return
     if (active) {
-      iframeRef.current.contentWindow.postMessage({ type: 'noise-command', command: 'stop' }, '*')
+      if (popupRef.current && !popupRef.current.closed) {
+        popupRef.current.postMessage({ type: 'noise-command', command: 'stop' }, '*')
+        popupRef.current.close()
+      }
       setActive(false)
       setVolume(-2)
     } else {
-      iframeRef.current.contentWindow.postMessage({ type: 'noise-command', command: 'start' }, '*')
-      setActive(true)
+      if (!noiseMeterUrl) {
+        setError('Noise meter URL not configured')
+        return
+      }
       setError(null)
+      const popup = window.open(noiseMeterUrl, 'deskdash-noisemeter', 'width=400,height=400')
+      if (!popup) {
+        setError('Popup blocked. Allow popups for this site.')
+        return
+      }
+      popupRef.current = popup
+      setActive(true)
     }
-  }, [active])
+  }, [active, noiseMeterUrl])
 
   const getLevel = () => {
     if (volume < 0) return 0
@@ -88,19 +107,10 @@ export default function NoiseMeter({ noiseMeterUrl, isStudentView }) {
       )}
 
       {!active && !error && (
-        <div className="text-xs text-zinc-400 text-center">
-          Click the microphone icon to start
+        <div className="text-xs text-zinc-400 space-y-1">
+          <p className="text-center">Click the microphone icon to start</p>
+          <p className="text-center text-zinc-500">A popup window will open for microphone access</p>
         </div>
-      )}
-
-      {noiseMeterUrl && (
-        <iframe
-          ref={iframeRef}
-          src={noiseMeterUrl}
-          className="hidden"
-          title="Noise Meter"
-          sandbox="allow-scripts allow-same-origin"
-        />
       )}
     </div>
   )
