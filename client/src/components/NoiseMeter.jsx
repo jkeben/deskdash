@@ -53,6 +53,9 @@ export default function NoiseMeter({ noiseMeterUrl, isStudentView }) {
       }
       popupRef.current = popup
       setActive(true)
+      setTimeout(() => {
+        try { popup.postMessage({ type: 'noise-command', command: 'start' }, '*') } catch (e) {}
+      }, 800)
     }
   }, [active, noiseMeterUrl])
 

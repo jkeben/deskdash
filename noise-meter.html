@@ -94,6 +94,11 @@
     sendVolume(-2)
   }
 
+  /* Auto-start when opened as popup from DeskDash */
+  if (window.opener) {
+    startMic()
+  }
+
   window.addEventListener('message', (e) => {
     if (e.data.type === 'noise-command') {
       if (e.data.command === 'start') startMic()
