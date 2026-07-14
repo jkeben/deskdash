@@ -1,0 +1,12 @@
+{
+  "name": "deskdash",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "cd /d \"C:\\Users\\jkebe\\AppData\\Local\\Temp\\deskdash-client\" && npm run dev",
+    "build": "cd /d \"C:\\Users\\jkebe\\AppData\\Local\\Temp\\deskdash-client\" && npm run build:gas",
+    "gas:push": "clasp push",
+    "gas:deploy": "clasp deploy",
+    "deploy": "cd /d \"C:\\Users\\jkebe\\AppData\\Local\\Temp\\deskdash-client\" && npm run build:gas && cd /d \"H:\\My Drive\\Antigravity\\DeskDash\" && clasp push && clasp deploy -d \"Production\""
+  }
+}

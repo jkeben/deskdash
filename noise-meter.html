@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noise Meter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; font-family: system-ui, sans-serif;
+  }
+  #indicator {
+    width: 200px; height: 200px; border-radius: 50%;
+    background: #22c55e; transition: background 0.1s, transform 0.1s;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: bold; font-size: 1.5rem;
+    box-shadow: 0 0 40px rgba(34,197,94,0.3);
+  }
+  #status {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; color: #888; font-family: monospace;
+  }
+  .error { color: #ef4444; }
+</style>
+</head>
+<body>
+<div id="indicator">0</div>
+<div id="status">Initializing…</div>
+<script>
+  const el = document.getElementById('indicator')
+  const statusEl = document.getElementById('status')
+  let audioCtx, analyser, source, dataArray
+  let running = false
+
+  function sendVolume(volume) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'noise-volume', volume }, '*')
+    }
+    el.textContent = Math.round(volume)
+    if (volume < 30) {
+      el.style.background = '#22c55e'
+      el.style.boxShadow = '0 0 40px rgba(34,197,94,0.3)'
+    } else if (volume < 60) {
+      el.style.background = '#eab308'
+      el.style.boxShadow = '0 0 50px rgba(234,179,8,0.4)'
+    } else {
+      el.style.background = '#ef4444'
+      el.style.boxShadow = '0 0 60px rgba(239,68,68,0.5)'
+    }
+  }
+
+  async function startMic() {
+    if (running) return
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+      analyser = audioCtx.createAnalyser()
+      analyser.fftSize = 256
+      source = audioCtx.createMediaStreamSource(stream)
+      source.connect(analyser)
+      dataArray = new Uint8Array(analyser.frequencyBinCount)
+      running = true
+      statusEl.textContent = 'Microphone active'
+      statusEl.className = ''
+      sendVolume(0)
+      tick()
+    } catch (err) {
+      statusEl.textContent = 'Error: ' + err.message
+      statusEl.className = 'error'
+      sendVolume(-1)
+    }
+  }
+
+  function tick() {
+    if (!running) return
+    analyser.getByteFrequencyData(dataArray)
+    let sum = 0
+    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i]
+    const avg = sum / dataArray.length
+    const volume = Math.min(100, Math.round((avg / 255) * 100))
+    sendVolume(volume)
+    requestAnimationFrame(tick)
+  }
+
+  function stopMic() {
+    running = false
+    if (audioCtx) { audioCtx.close(); audioCtx = null }
+    statusEl.textContent = 'Microphone stopped'
+    el.style.background = '#6b7280'
+    el.style.boxShadow = 'none'
+    sendVolume(-2)
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.data.type === 'noise-command') {
+      if (e.data.command === 'start') startMic()
+      else if (e.data.command === 'stop') stopMic()
+    }
+  })
+
+  statusEl.textContent = 'Waiting for start command'
+  sendVolume(-2)
+</script>
+</body>
+</html>

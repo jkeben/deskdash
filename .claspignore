@@ -1,0 +1,15 @@
+**/**
+!code.gs
+!App.html
+!appsscript.json
+client/**
+node_modules/**
+*.md
+AGENTS.md
+package*.json
+build-gas*
+analyze*
+check.js
+sync-embedded*
+temp_*
+validate*
