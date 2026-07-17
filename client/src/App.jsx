@@ -4,19 +4,42 @@ import Dashboard from './components/Dashboard.jsx'
 import SettingsPanel from './components/SettingsPanel.jsx'
 import FloatingTools from './components/FloatingTools.jsx'
 import Timer from './components/Timer.jsx'
-import { Settings, Sun, Moon, Monitor, Shield, ShieldCheck, X } from 'lucide-react'
+import { getThemePack, getAccentValue } from './themes.js'
+import { Settings, Sun, Moon, Monitor, Shield, ShieldCheck, X, ChevronDown } from 'lucide-react'
 
 const MemoizedDashboard = memo(Dashboard)
 const MemoizedSettingsPanel = memo(SettingsPanel)
 
 function AppContent() {
-  const { settings, saveSettings, viewMode, setViewMode, selectedDate, setSelectedDate } = useUI()
+  const { settings, saveSettings, viewMode, setViewMode, selectedDate, setSelectedDate, selectedSection, setSelectedSection } = useUI()
   const { dailyPlans, saveDailyPlan } = useData()
   const isDark = settings.theme === 'dark'
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark)
   }, [isDark])
+
+  useEffect(() => {
+    const pack = getThemePack(settings.themePack)
+    const vars = isDark ? pack.dark : pack.light
+    const root = document.documentElement
+
+    // Apply theme pack variables
+    Object.entries(vars).forEach(([key, value]) => {
+      root.style.setProperty(key, value)
+    })
+
+    // Apply selected accent color
+    const accentValue = getAccentValue(settings.accentColor)
+    root.style.setProperty('--dd-accent', accentValue)
+
+    // Apply theme pack class to body for any CSS selectors
+    document.body.className = document.body.className
+      .split(' ')
+      .filter(c => !c.startsWith('theme-pack-'))
+      .concat(`theme-pack-${pack.id}`)
+      .join(' ')
+  }, [settings.themePack, settings.accentColor, isDark])
 
   const isStudent = viewMode === 'student'
   const calmMode = isStudent && settings.calmMode
@@ -61,7 +84,8 @@ function AppContent() {
         updates[planField] = headerDraft[defaultKey]
       }
     })
-    const currentPlan = dailyPlans[selectedDate] || {}
+    const datePlans = dailyPlans[selectedDate] || {}
+    const currentPlan = datePlans[selectedSection] || {}
     saveDailyPlan(selectedDate, {
       ...currentPlan,
       ...updates,
@@ -86,6 +110,7 @@ function AppContent() {
   }
 
   const [showSettings, setShowSettings] = useState(false)
+  const [showStudentSections, setShowStudentSections] = useState(false)
 
   const [assessmentMode, setAssessmentMode] = useState(false)
   const [showExitConfirm, setShowExitConfirm] = useState(false)
@@ -143,16 +168,6 @@ function AppContent() {
         </div>
       )}
 
-      {calmMode && (
-        <style>{`
-          *, *::before, *::after {
-            animation-duration: 0s !important;
-            animation-delay: 0s !important;
-            transition-duration: 0s !important;
-            transition-delay: 0s !important;
-          }
-        `}</style>
-      )}
       {projectorMode && (
         <style>{`
           .projector-mode .prose { font-size: calc(1rem * ${settings.projectorScale}) !important; line-height: 1.6 !important; }
@@ -219,21 +234,42 @@ function AppContent() {
         </header>
       )}
 
-      {/* Student view — floating date badge + exit button */}
+      {/* Student view — section switcher + exit button (right side) */}
       {isStudent && (
-        <>
-          <div className="fixed top-4 left-4 z-30">
+        <div className="fixed top-4 right-4 z-30 flex items-center gap-2">
+          <div className="relative">
             <button
-              onClick={toggleView}
-              className="px-3 py-1.5 bg-white/80 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 backdrop-blur-sm transition-colors"
+              onClick={() => setShowStudentSections(!showStudentSections)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-white/80 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs font-semibold text-zinc-500 backdrop-blur-sm transition-colors hover:text-zinc-800 dark:hover:text-zinc-200"
             >
-              ← Exit
+              {selectedSection}
+              <ChevronDown size={12} className="text-zinc-400" />
             </button>
+            {showStudentSections && (
+              <div className="absolute top-full mt-1 right-0 z-30 min-w-[140px] bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl p-1">
+                {settings.sections && settings.sections.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => { setSelectedSection(s); setShowStudentSections(false) }}
+                    className={`w-full px-3 py-1.5 text-left text-xs rounded-lg transition-colors ${
+                      s === selectedSection
+                        ? 'bg-blue-50 dark:bg-blue-950/20 text-blue-600 font-semibold'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="fixed top-4 right-4 z-30 px-3 py-1.5 bg-white/80 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs font-semibold text-zinc-500 backdrop-blur-sm select-none">
-            {new Date(selectedDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
-          </div>
-        </>
+          <button
+            onClick={toggleView}
+            className="px-3 py-1.5 bg-white/80 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 backdrop-blur-sm transition-colors"
+          >
+            Exit
+          </button>
+        </div>
       )}
 
       <main className={`max-w-7xl mx-auto ${isStudent ? 'px-4 py-4' : 'px-4 py-6'}`}>

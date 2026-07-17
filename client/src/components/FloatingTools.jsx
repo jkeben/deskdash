@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Users, Timer, Mic, X, Minus } from 'lucide-react'
+import { Users, Timer, Mic, X, Minus, Bell } from 'lucide-react'
 import { useUI } from '../context/DeskDashContext.jsx'
 import StudentPicker from './StudentPicker.jsx'
 import TimerWidget from './Timer.jsx'
 import NoiseMeter from './NoiseMeter.jsx'
 
-function FloatingWindow({ id, icon, title, isOpen, onClose, children, defaultPos }) {
+function FloatingWindow({ id, icon, title, isOpen, onClose, children, defaultPos, alarmActive = false, alarmLabel = '' }) {
   const [position, setPosition] = useState(() => {
     const saved = localStorage.getItem(`deskdash_${id}_pos`)
     return saved ? JSON.parse(saved) : defaultPos
@@ -61,6 +61,12 @@ function FloatingWindow({ id, icon, title, isOpen, onClose, children, defaultPos
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
             {icon}
             <span>{title}</span>
+            {alarmActive && (
+              <span className="flex items-center gap-1 text-red-500 animate-pulse">
+                <Bell size={12} />
+                <span className="text-[10px]">{alarmLabel || 'ALARM'}</span>
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
             <button
@@ -93,6 +99,7 @@ export default function FloatingTools() {
   const { settings } = useUI()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [timerOpen, setTimerOpen] = useState(false)
+  const [timerAlarmActive, setTimerAlarmActive] = useState(false)
   const [noiseOpen, setNoiseOpen] = useState(false)
 
   return (
@@ -115,10 +122,16 @@ export default function FloatingTools() {
         </button>
         <button
           onClick={() => setTimerOpen(!timerOpen)}
-          className="w-11 h-11 rounded-full bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/25 flex items-center justify-center transition-all active:scale-95"
+          className="relative w-11 h-11 rounded-full bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/25 flex items-center justify-center transition-all active:scale-95"
           title="Timer"
         >
           <Timer size={20} />
+          {timerAlarmActive && (
+            <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-red-500"></span>
+            </span>
+          )}
         </button>
       </div>
 
@@ -158,9 +171,11 @@ export default function FloatingTools() {
         isOpen={timerOpen}
         onClose={() => setTimerOpen(false)}
         defaultPos={{ x: window.innerWidth - 420, y: 520 }}
+        alarmActive={timerAlarmActive}
+        alarmLabel="TIME'S UP"
       >
         <div className="max-h-[70vh] overflow-y-auto">
-          <TimerWidget isStudentView={false} />
+          <TimerWidget isStudentView={false} onAlarmChange={setTimerAlarmActive} />
         </div>
       </FloatingWindow>
     </>

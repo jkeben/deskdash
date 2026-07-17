@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Timer as TimerIcon, Play, Pause, RotateCcw, Plus, Minus, Bell, BellOff } from 'lucide-react'
 
-export default function Timer({ isStudentView = false }) {
+export default function Timer({ isStudentView = false, onAlarmChange }) {
   const [minutes, setMinutes] = useState(5)
   const [seconds, setSeconds] = useState(0)
   const [totalSeconds, setTotalSeconds] = useState(300)
@@ -16,6 +16,8 @@ export default function Timer({ isStudentView = false }) {
   const alarmIntervalRef = useRef(null)
   const startTimeRef = useRef(null)
   const initialTimeLeftRef = useRef(300)
+  const timeLeftRef = useRef(300)
+  const totalSecondsRef = useRef(300)
   const channelRef = useRef(null)
 
   useEffect(() => {
@@ -37,6 +39,20 @@ export default function Timer({ isStudentView = false }) {
     return () => channelRef.current?.close()
   }, [])
 
+  useEffect(() => {
+    totalSecondsRef.current = totalSeconds
+  }, [totalSeconds])
+
+  useEffect(() => {
+    timeLeftRef.current = timeLeft
+  }, [timeLeft])
+
+  useEffect(() => {
+    return () => {
+      clearInterval(alarmIntervalRef.current)
+    }
+  }, [])
+
   const syncTimer = (tl, ts, running, initialTl) => {
     try {
       channelRef.current?.postMessage({
@@ -49,30 +65,36 @@ export default function Timer({ isStudentView = false }) {
   useEffect(() => {
     if (isRunning) {
       startTimeRef.current = Date.now()
-      initialTimeLeftRef.current = timeLeft
-      intervalRef.current = setInterval(() => {
+      initialTimeLeftRef.current = timeLeftRef.current
+
+      const tick = () => {
         const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000)
         const remaining = Math.max(0, initialTimeLeftRef.current - elapsed)
-        setTimeLeft(remaining)
-        if (remaining <= 0) {
-          clearInterval(intervalRef.current)
-          intervalRef.current = null
-          setIsRunning(false)
-          setAlarmActive(true)
-          playAlarm()
-          startAlarmLoop()
-          syncTimer(0, totalSeconds, false, 0)
-        } else {
-          syncTimer(remaining, totalSeconds, true, initialTimeLeftRef.current)
+        if (remaining !== timeLeftRef.current) {
+          timeLeftRef.current = remaining
+          setTimeLeft(remaining)
+          if (remaining <= 0) {
+            clearInterval(intervalRef.current)
+            intervalRef.current = null
+            setIsRunning(false)
+            setAlarmActive(true)
+            playAlarm()
+            startAlarmLoop()
+            syncTimer(0, totalSecondsRef.current, false, 0)
+          } else {
+            syncTimer(remaining, totalSecondsRef.current, true, initialTimeLeftRef.current)
+          }
         }
-      }, 200)
+      }
+
+      tick()
+      intervalRef.current = setInterval(tick, 100)
     } else {
       clearInterval(intervalRef.current)
       intervalRef.current = null
     }
     return () => {
       clearInterval(intervalRef.current)
-      clearInterval(alarmIntervalRef.current)
     }
   }, [isRunning])
 
@@ -129,14 +151,13 @@ export default function Timer({ isStudentView = false }) {
     if (!soundEnabled) stopAlarmLoop()
   }, [soundEnabled])
 
+  useEffect(() => {
+    onAlarmChange?.(alarmActive)
+  }, [alarmActive, onAlarmChange])
+
   const toggle = () => {
     if (isStudentView) return
-    if (isRunning) {
-      setIsRunning(false)
-    } else {
-      setTimeLeft(initialTimeLeftRef.current)
-      setIsRunning(true)
-    }
+    setIsRunning(prev => !prev)
   }
 
   const reset = () => {

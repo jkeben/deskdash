@@ -2,15 +2,6 @@ import { useState, useMemo } from 'react'
 import { useData } from '../context/DeskDashContext.jsx'
 import { Plus, Trash2 } from 'lucide-react'
 
-const accentBorderMap = {
-  sage: 'border-l-[#5f7a61]',
-  green: 'border-l-emerald-600',
-  warm: 'border-l-amber-600',
-  purple: 'border-l-purple-600',
-  slate: 'border-l-slate-700',
-  blue: 'border-l-blue-600',
-}
-
 export default function ImportantDates({ title, onSave, selectedDate, viewMode, accentColor }) {
   const { deadlines, saveDeadline, deleteDeadline } = useData()
   const [editing, setEditing] = useState(false)
@@ -50,9 +41,9 @@ export default function ImportantDates({ title, onSave, selectedDate, viewMode, 
   }
 
   return (
-    <div className="flex flex-col bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-sm transition-all overflow-hidden">
+    <div className="dd-card flex flex-col overflow-hidden">
       {/* Header */}
-      <div className={`flex items-center justify-between px-4 py-3 border-b border-zinc-100 dark:border-zinc-800 border-l-4 ${accentBorderMap[accentColor] || accentBorderMap.blue}`}>
+      <div className="dd-card-header flex items-center justify-between px-4 py-3">
         {editing ? (
           <input
             type="text"
@@ -60,13 +51,13 @@ export default function ImportantDates({ title, onSave, selectedDate, viewMode, 
             onChange={(e) => setEditTitle(e.target.value)}
             onBlur={handleTitleSave}
             onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
-            className="flex-1 text-sm font-bold bg-transparent border-b border-blue-500 focus:outline-none text-zinc-800 dark:text-zinc-100"
+            className="flex-1 text-sm font-bold bg-transparent border-b border-[var(--dd-accent)] focus:outline-none dd-text-heading"
             autoFocus
           />
         ) : (
           <div className="flex items-center gap-2">
             <h3
-              className="text-sm font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider"
+              className="text-sm font-bold dd-text-heading uppercase tracking-wider"
               onDoubleClick={() => { setEditTitle(title); setEditing(true) }}
             >
               {title}
@@ -76,7 +67,7 @@ export default function ImportantDates({ title, onSave, selectedDate, viewMode, 
         {viewMode === 'teacher' && (
           <button
             onClick={() => setShowAdd(!showAdd)}
-            className="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400"
+            className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 dd-text-muted"
             title="Add deadline"
           >
             <Plus size={16} />
@@ -86,12 +77,12 @@ export default function ImportantDates({ title, onSave, selectedDate, viewMode, 
 
       {/* Add Form */}
       {showAdd && (
-        <form onSubmit={handleAdd} className="p-3 bg-zinc-50 dark:bg-zinc-950/30 border-b border-zinc-100 dark:border-zinc-800 space-y-2">
+        <form onSubmit={handleAdd} className="p-3 dd-bg-secondary border-b border-[var(--dd-card-border)] space-y-2">
           <input
             type="date"
             value={newDate}
             onChange={(e) => setNewDate(e.target.value)}
-            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-transparent focus:outline-none"
+            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--dd-card-border)] bg-transparent focus:outline-none dd-text-heading"
             required
           />
           <input
@@ -99,14 +90,14 @@ export default function ImportantDates({ title, onSave, selectedDate, viewMode, 
             placeholder="Description..."
             value={newDesc}
             onChange={(e) => setNewDesc(e.target.value)}
-            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-transparent focus:outline-none"
+            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--dd-card-border)] bg-transparent focus:outline-none dd-text-heading"
             required
           />
           <div className="flex gap-2">
-            <button type="submit" className="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold">
+            <button type="submit" className="flex-1 py-1.5 bg-[var(--dd-accent)] hover:opacity-90 text-white rounded-lg text-xs font-semibold">
               Add
             </button>
-            <button type="button" onClick={() => setShowAdd(false)} className="px-3 py-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-lg text-xs text-zinc-500">
+            <button type="button" onClick={() => setShowAdd(false)} className="px-3 py-1.5 dd-bg-secondary border border-[var(--dd-card-border)] rounded-lg text-xs dd-text-muted">
               Cancel
             </button>
           </div>
@@ -116,16 +107,16 @@ export default function ImportantDates({ title, onSave, selectedDate, viewMode, 
       {/* List */}
       <div className="p-4 space-y-2 max-h-60 overflow-y-auto flex-1">
         {filtered.length === 0 ? (
-          <p className="text-xs text-zinc-400 text-center py-4">No upcoming dates</p>
+          <p className="text-xs dd-text-muted text-center py-4">No upcoming dates</p>
         ) : (
           filtered.map((d) => (
-            <div key={d.id} className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-950/30 border border-zinc-100 dark:border-zinc-800">
+            <div key={d.id} className="flex items-center justify-between p-2.5 rounded-lg dd-bg-secondary border border-[var(--dd-card-border)]">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="text-xs font-mono font-bold text-zinc-500 shrink-0">{formatDate(d.date)}</span>
-                <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 truncate">{d.description}</span>
+                <span className="text-xs font-mono font-bold dd-text-muted shrink-0">{formatDate(d.date)}</span>
+                <span className="text-xs font-semibold dd-text-heading truncate">{d.description}</span>
               </div>
               {viewMode === 'teacher' && (
-                <button onClick={() => deleteDeadline(d.id)} className="text-zinc-400 hover:text-red-500 p-0.5 shrink-0">
+                <button onClick={() => deleteDeadline(d.id)} className="dd-text-muted hover:text-red-500 p-0.5 shrink-0">
                   <Trash2 size={12} />
                 </button>
               )}

@@ -7,6 +7,6 @@
     "build": "cd /d \"C:\\Users\\jkebe\\AppData\\Local\\Temp\\deskdash-client\" && npm run build:gas",
     "gas:push": "clasp push",
     "gas:deploy": "clasp deploy",
-    "deploy": "cd /d \"C:\\Users\\jkebe\\AppData\\Local\\Temp\\deskdash-client\" && npm run build:gas && cd /d \"H:\\My Drive\\Antigravity\\DeskDash\" && clasp push && clasp deploy -d \"Production\""
+    "deploy": "cd /d \"C:\\Users\\jkebe\\AppData\\Local\\Temp\\deskdash-client\" && npm run build:gas && cd /d \"H:\\My Drive\\Antigravity\\DeskDash\" && clasp push && clasp deploy -i AKfycbxrRwlSWyt7j9yoYCM-QCKHgJNZP_oE7ESFB8FoBCNc8hYTg2dR71vIUvE5McasVkSGhA"
   }
 }

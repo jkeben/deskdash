@@ -26,20 +26,21 @@ function getDeskDashData() {
 }
 
 /**
- * Save Daily Plan by Date
+ * Save Daily Plan by Date + Section
  */
 function saveDailyPlan(dateStr, planData) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("DailyPlans");
   var data = sheet.getDataRange().getValues();
   
-  var dateColIndex = 0; // Date is Col A
+  var section = planData.section || "Class 1";
   var rowIndex = -1;
   
-  // Look for existing date
+  // Look for existing date + section row
   for (var i = 1; i < data.length; i++) {
     var rowDate = formatDate(data[i][0]);
-    if (rowDate === dateStr) {
+    var rowSection = String(data[i][1] || "Class 1");
+    if (rowDate === dateStr && rowSection === section) {
       rowIndex = i + 1;
       break;
     }
@@ -47,6 +48,7 @@ function saveDailyPlan(dateStr, planData) {
   
   var values = [
     dateStr,
+    section,
     planData.objectiveTitle || "",
     planData.objectiveText || "",
     planData.agendaTitle || "",
@@ -125,6 +127,7 @@ function saveDeskDashSettings(settings) {
   sheet.appendRow(["Setting Key", "Setting Value"]);
   
   sheet.appendRow(["theme", settings.theme || "light"]);
+  sheet.appendRow(["themePack", settings.themePack || "minimalZinc"]);
   sheet.appendRow(["accentColor", settings.accentColor || "blue"]);
   sheet.appendRow(["defaultObjectiveTitle", settings.defaultObjectiveTitle || "Objectives"]);
   sheet.appendRow(["defaultAgendaTitle", settings.defaultAgendaTitle || "Agenda"]);
@@ -136,7 +139,10 @@ function saveDeskDashSettings(settings) {
   sheet.appendRow(["projectorScale", String(settings.projectorScale || 2)]);
   sheet.appendRow(["studentRoster", JSON.stringify(settings.studentRoster || [])]);
   sheet.appendRow(["layoutPresets", JSON.stringify(settings.layoutPresets || {})]);
+  sheet.appendRow(["baseFontScale", String(settings.baseFontScale || 1)]);
+  sheet.appendRow(["baseFontFamily", settings.baseFontFamily || "system-ui, -apple-system, sans-serif"]);
   sheet.appendRow(["noiseMeterUrl", settings.noiseMeterUrl || ""]);
+  sheet.appendRow(["sections", JSON.stringify(settings.sections || ["Class 1"])]);
   
   return { success: true };
 }
@@ -159,19 +165,23 @@ function getDailyPlans(ss) {
     var dateStr = formatDate(data[i][0]);
     if (!dateStr || dateStr === "Date") continue;
     
-    var order = data[i][8] ? JSON.parse(data[i][8]) : ["objectives", "agenda", "bellwork", "importantDates"];
+    var section = String(data[i][1] || "Class 1");
+    var order = data[i][9] ? JSON.parse(data[i][9]) : ["objectives", "agenda", "bellwork", "importantDates"];
     if (order.indexOf("importantDates") === -1) order.push("importantDates");
-    plans[dateStr] = {
+    
+    if (!plans[dateStr]) plans[dateStr] = {};
+    plans[dateStr][section] = {
       date: dateStr,
-      objectiveTitle: data[i][1] || "",
-      objectiveText: data[i][2] || "",
-      agendaTitle: data[i][3] || "",
-      agendaText: data[i][4] || "",
-      bellworkTitle: data[i][5] || "",
-      bellworkText: data[i][6] || "",
-      layoutTemplate: data[i][7] || "3-column",
+      section: section,
+      objectiveTitle: data[i][2] || "",
+      objectiveText: data[i][3] || "",
+      agendaTitle: data[i][4] || "",
+      agendaText: data[i][5] || "",
+      bellworkTitle: data[i][6] || "",
+      bellworkText: data[i][7] || "",
+      layoutTemplate: data[i][8] || "3-column",
       cardOrder: order,
-      importantDatesTitle: data[i][9] || ""
+      importantDatesTitle: data[i][10] || ""
     };
   }
   return plans;
@@ -200,6 +210,7 @@ function getSettings(ss) {
   var data = sheet.getDataRange().getValues();
   var settings = {
     theme: "light",
+    themePack: "minimalZinc",
     accentColor: "sage",
     defaultObjectiveTitle: "Objectives",
     defaultAgendaTitle: "Agenda",
@@ -209,9 +220,12 @@ function getSettings(ss) {
     calmMode: false,
     projectorMode: false,
     projectorScale: 2,
+    baseFontScale: 1,
+    baseFontFamily: "system-ui, -apple-system, sans-serif",
     studentRoster: [],
     layoutPresets: {},
-    noiseMeterUrl: ""
+    noiseMeterUrl: "",
+    sections: ["Class 1"]
   };
   
   for (var i = 1; i < data.length; i++) {
@@ -219,12 +233,14 @@ function getSettings(ss) {
     var val = data[i][1];
     if (!key) continue;
     
-    if (key === "studentRoster" || key === "layoutPresets") {
-      settings[key] = val ? JSON.parse(val) : (key === "studentRoster" ? [] : {});
+    if (key === "studentRoster" || key === "layoutPresets" || key === "sections") {
+      settings[key] = val ? JSON.parse(val) : (key === "studentRoster" ? [] : key === "sections" ? ["Class 1"] : {});
     } else if (key === "autoFullscreen" || key === "calmMode" || key === "projectorMode") {
       settings[key] = val === "true";
     } else if (key === "projectorScale") {
       settings[key] = parseFloat(val) || 2;
+    } else if (key === "baseFontScale") {
+      settings[key] = parseFloat(val) || 1;
     } else {
       settings[key] = val;
     }
@@ -240,16 +256,27 @@ function initSheetsIfNeeded(ss) {
   if (!dpSheet) {
     dpSheet = ss.insertSheet("DailyPlans");
     dpSheet.appendRow([
-      "Date", "ObjectiveTitle", "ObjectiveText", 
-      "AgendaTitle", "AgendaText", 
-      "BellworkTitle", "BellworkText", 
+      "Date", "Section", "ObjectiveTitle", "ObjectiveText",
+      "AgendaTitle", "AgendaText",
+      "BellworkTitle", "BellworkText",
       "LayoutTemplate", "CardOrder", "ImportantDatesTitle"
     ]);
   } else {
-    /* Ensure the ImportantDatesTitle column exists in existing sheets */
+    /* Ensure Section column exists */
     var headers = dpSheet.getRange(1, 1, 1, dpSheet.getLastColumn()).getValues()[0];
-    if (headers.indexOf("ImportantDatesTitle") === -1) {
-      dpSheet.getRange(1, dpSheet.getLastColumn() + 1).setValue("ImportantDatesTitle");
+    if (headers.indexOf("Section") === -1) {
+      dpSheet.insertColumnBefore(2);
+      dpSheet.getRange(1, 2).setValue("Section");
+      /* Fill existing rows with default section */
+      var numRows = dpSheet.getLastRow();
+      if (numRows > 1) {
+        dpSheet.getRange(2, 2, numRows - 1).setValue("Class 1");
+      }
+    } else {
+      /* Ensure ImportantDatesTitle column exists in existing sheets */
+      if (headers.indexOf("ImportantDatesTitle") === -1) {
+        dpSheet.getRange(1, dpSheet.getLastColumn() + 1).setValue("ImportantDatesTitle");
+      }
     }
   }
   
@@ -266,6 +293,7 @@ function initSheetsIfNeeded(ss) {
     setSheet = ss.insertSheet("Settings");
     setSheet.appendRow(["Setting Key", "Setting Value"]);
     setSheet.appendRow(["theme", "light"]);
+    setSheet.appendRow(["themePack", "minimalZinc"]);
     setSheet.appendRow(["accentColor", "sage"]);
     setSheet.appendRow(["defaultObjectiveTitle", "Objectives"]);
     setSheet.appendRow(["defaultAgendaTitle", "Agenda"]);
@@ -275,7 +303,10 @@ function initSheetsIfNeeded(ss) {
     setSheet.appendRow(["calmMode", "false"]);
     setSheet.appendRow(["projectorMode", "false"]);
     setSheet.appendRow(["projectorScale", "2"]);
+    setSheet.appendRow(["baseFontScale", "1"]);
+    setSheet.appendRow(["baseFontFamily", "system-ui, -apple-system, sans-serif"]);
     setSheet.appendRow(["studentRoster", "[]"]);
+    setSheet.appendRow(["sections", '["Class 1"]']);
   }
 
   // Roster
@@ -329,4 +360,33 @@ function saveDeskDashRoster(rosterArray) {
     sheet.getRange(2, 1, rows.length, 2).setValues(rows);
   }
   return { success: true };
+}
+
+/**
+ * Delete a section and all its rows from DailyPlans
+ */
+function deleteSection(sectionName) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("DailyPlans");
+  var data = sheet.getDataRange().getValues();
+  var deleted = 0;
+  
+  // Delete rows in reverse to preserve indices
+  for (var i = data.length - 1; i >= 1; i--) {
+    var rowSection = String(data[i][1] || "");
+    if (rowSection === sectionName) {
+      sheet.deleteRow(i + 1);
+      deleted++;
+    }
+  }
+  
+  /* Also remove from settings sections list */
+  var settings = getSettings(ss);
+  var idx = settings.sections ? settings.sections.indexOf(sectionName) : -1;
+  if (idx > -1) {
+    settings.sections.splice(idx, 1);
+    saveDeskDashSettings(settings);
+  }
+  
+  return { success: true, deleted: deleted };
 }

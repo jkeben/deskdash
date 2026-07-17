@@ -8,20 +8,20 @@ const projectRoot = 'H:\\My Drive\\Antigravity\\DeskDash'
 // Read the Vite-built HTML output
 const distHtml = readFileSync(join(__dirname, 'dist', 'index.html'), 'utf-8')
 
-// Extract script content (tag may have attributes like type/crossorigin)
-const scriptMatch = distHtml.match(/<script[^>]*>([\s\S]*?)<\/script>/)
-if (!scriptMatch) {
-  console.error('No inline script found in dist/index.html')
-  process.exit(1)
-}
+// The first script tag in the source is our tiny inline theme cache script.
+// Explicitly extract it to place in <head>; everything else goes in <body>.
+const themeScriptMatch = distHtml.match(/<script>([\s\S]*?)<\/script>/)
+const themeScript = themeScriptMatch ? themeScriptMatch[1].trim() : ''
 
-const scriptContent = scriptMatch[1].trim()
+// Extract the main Vite module script (type="module" crossorigin)
+const moduleScriptMatch = distHtml.match(/<script[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/)
+const moduleScript = moduleScriptMatch ? moduleScriptMatch[1].trim() : ''
 
-// Extract style content (tag may have attributes like rel/crossorigin)
+// Extract style content
 const styleMatch = distHtml.match(/<style[^>]*>([\s\S]*?)<\/style>/)
 const styleContent = styleMatch ? styleMatch[1].trim() : ''
 
-// Write App.html - complete standalone HTML document (no template engine)
+// Write App.html — theme script in <head> (blocks paint), module script at body end
 const appHtml = `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -30,10 +30,11 @@ const appHtml = `<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DeskDash Classroom Dashboard</title>
     ${styleContent ? `<style>${styleContent}</style>` : ''}
+    ${themeScript ? `<script>${themeScript}<\/script>` : ''}
   </head>
   <body>
     <div id="root"></div>
-    <script>${scriptContent}<\/script>
+    ${moduleScript ? `<script>${moduleScript}<\/script>` : ''}
   </body>
 </html>
 `

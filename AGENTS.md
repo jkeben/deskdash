@@ -80,7 +80,7 @@ Do NOT use HtmlService.createTemplateFromFile() with <?!= include('filename'); ?
 5d. Clasp Deployment
 - Files tracked by clasp: code.gs, App.html, appsscript.json
 - .claspignore excludes: client/, node_modules/, *.md, package*.json, build-gas*, Index.html
-- There is ONE stable deployment ID (`AKfycbwEqh6e2_bNasilgKR_HKrpAw0VGBMKBCYL1NiRAf9noVlzYMqI7ZJKSU4aavYu3c-J` for @16). All future updates use this same ID so the web app URL never changes.
+- There is ONE stable deployment ID (`AKfycbxrRwlSWyt7j9yoYCM-QCKHgJNZP_oE7ESFB8FoBCNc8hYTg2dR71vIUvE5McasVkSGhA` for @16). All future updates use this same ID so the web app URL never changes.
 - Deploy: npm run deploy (build:gas + clasp push + clasp deploy -i <stable-id>)
   - This creates a new version (the @ number increments) but pushes it to the existing deployment, preserving the URL.
 - NEVER run `clasp deploy` without the `-i` flag — that creates an orphan deployment with a new URL.
@@ -129,7 +129,7 @@ Splitting context or adding new UI state? Always add to the correct provider. If
 - Spacebar drag interference fixed (`keyboardCodes: { start: [] }`)
 - Student Picker + Timer removed from dashboard bottom widgets (only accessible via floating tools)
 - Copy button removed from ImportantDates card type
-- Deployments: legacy cleaned up to a single stable deployment `@16` (lockdown mode). All previous orphan deployments undeployed. `@17` deployed to same stable deployment.
+- Deployments: legacy cleaned up to a single stable deployment `@16` (lockdown mode). All previous orphan deployments undeployed. `@17` through `@42` deployed to same stable deployment.
 - Research deep dive on classroom dashboards/projector layouts → 5 recommendations documented
 - Noise meter feasibility confirmed blocked in GAS; workaround designed (standalone static page + iframe `postMessage` bridge)
 - **Projector Mode** — giant text scaling via injected CSS (1–4× scale factor), chrome auto-hide (header slides up after 3s idle, reappears on mouse move/mousemove), projector toggle icon (`<Monitor>`) in header, "Projector" badge indicator, FloatingTools hidden, settings panel toggle + scale slider
@@ -138,9 +138,18 @@ Splitting context or adding new UI state? Always add to the correct provider. If
 - **GAS Save Fixes @18** - `saveDeskDashSettings` now writes all 11 fields (was missing `defaultImportantDatesTitle`, `autoFullscreen`, `calmMode`, `projectorMode`, `projectorScale`); `saveDailyPlan` default cardOrder now includes `"importantDates"` (was silently dropping the card); `getSettings` parses booleans and floats; frontend `handleApplyHeadersToCards` preserves `cardOrder`/`layoutTemplate`
 - **Text Field Fix @19** - `handleApplyHeadersToCards` now spreads `...currentPlan` before overrides so GAS save preserves all text fields; `headerDraft` initializer uses proper defaults instead of empty string for missing settings fields
 - **ImportantDatesTitle Persistence @23** - `saveDailyPlan` now writes `importantDatesTitle` as column J (was silently dropping it); `getDailyPlans` reads column J as `importantDatesTitle` (was returning undefined); `initSheetsIfNeeded` adds the column header and migrates existing sheets
+- **Timer Delay/Skip Fix @37** - `toggle()` no longer resets `timeLeft` to the initial value on resume; timer uses a dedicated `timeLeftRef`, fires an immediate `tick()` on start, and ticks every 100 ms for responsive, drift-free countdown; alarm loop is no longer cleared when `isRunning` toggles off
+- **Timer Alarm Indicator @38** - `Timer.jsx` reports `alarmActive` via `onAlarmChange` callback; `FloatingTools.jsx` shows a pulsing red badge on the timer FAB and a "TIME'S UP" alert in the minimized timer window header when the alarm fires
+- **Layouts & Theme Packs @40–41** - Added CSS variable-based theme system, 4 new layout presets (Focus, Bento, Split, Wide Agenda), and 5 sleek theme packs (Minimal Zinc, Slate Professional, Midnight Focus, Soft Sage, Terracotta Warm) with curated accent palettes; fixed layout grid spans to apply to sortable items and fixed theme pack selector to save both pack and accent in one call
+- **Patterned Theme Packs @42** - Added 5 crafty/artistic theme packs with subtle CSS background patterns: Graph Paper (grid), Boho Dots (scattered dots), Chalkboard (chalk-line texture), Cork Board (crosshatch), and Starry Sky (scattered stars); updated CSS variable system to support `--dd-bg-pattern` and `--dd-bg-pattern-size`
 
 ### Active
 - Feature #4: Layout Presets — named profiles stored in Settings sheet, dropdown in header
+
+### Recently Completed
+- **Student View Tools Fix** — FloatingTools now visible in student view (was hidden); removed `isStudent` guard from FloatingTools render
+- **Date Card Size** — Date display enlarged to `text-3xl font-black` with `Calendar` icon size 28, 2× card header size
+- **Global Font Scale & Family** — Added `baseFontScale` (0.75–1.5× slider) and `baseFontFamily` (System UI, Serif, Monospace, Arial, Segoe UI) to settings, injected as `html { font-size; font-family }` CSS in App.jsx
 
 ### Blocked
 - Noise Meter blocked by GAS sandbox restrictions on `getUserMedia`
@@ -156,8 +165,9 @@ Splitting context or adding new UI state? Always add to the correct provider. If
 - `C:\Users\jkebe\AppData\Local\Temp\deskdash-client\src\components\Timer.jsx` — looping alarm with visual indicators, calm mode support
 - `C:\Users\jkebe\AppData\Local\Temp\deskdash-client\src\components\ImportantDates.jsx` — deadline list card, filters on/after selected date
 - `C:\Users\jkebe\AppData\Local\Temp\deskdash-client\src\components\SpotlightOverlay.jsx` — full-screen card overlay with per-type rendering
-- `C:\Users\jkebe\AppData\Local\Temp\deskdash-client\src\components\SettingsPanel.jsx` — theme, accent, display settings (auto-fullscreen, calm mode, projector), default headers
+- `C:\Users\jkebe\AppData\Local\Temp\deskdash-client\src\components\SettingsPanel.jsx` — theme, theme pack, accent, display settings (auto-fullscreen, calm mode, projector), default headers
 - `C:\Users\jkebe\AppData\Local\Temp\deskdash-client\src\context\DeskDashContext.jsx` — UIContext + DataContext, DEFAULT_SETTINGS with new fields
+- `C:\Users\jkebe\AppData\Local\Temp\deskdash-client\src\themes.js` — theme pack definitions, accent color palette, theme helpers
 - `C:\Users\jkebe\AppData\Local\Temp\deskdash-client\build-gas.mjs` — regex extraction of inline script+style
 - `H:\My Drive\Antigravity\DeskDash\App.html` — build output (~357 KB standalone HTML)
 - `H:\My Drive\Antigravity\DeskDash\AGENTS.md` — project spec + build pipeline rules

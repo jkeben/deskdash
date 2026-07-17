@@ -3,17 +3,116 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* DeskDash Theme Variables */
+  --dd-bg: #fafafa;
+  --dd-bg-pattern: none;
+  --dd-bg-pattern-size: auto;
+  --dd-card-bg: #ffffff;
+  --dd-card-bg-secondary: #f4f4f5;
+  --dd-card-border: #e4e4e7;
+  --dd-card-header-border: var(--dd-accent);
+  --dd-card-radius: 0.75rem;
+  --dd-card-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --dd-text-heading: #18181b;
+  --dd-text-body: #3f3f46;
+  --dd-text-muted: #71717a;
+
+  /* Accent color palette */
+  --dd-accent-blue: #2563eb;
+  --dd-accent-sage: #5f7a61;
+  --dd-accent-green: #059669;
+  --dd-accent-warm: #d97706;
+  --dd-accent-purple: #7c3aed;
+  --dd-accent-slate: #334155;
+  --dd-accent-teal: #0d9488;
+  --dd-accent-coral: #ea580c;
+  --dd-accent-mustard: #ca8a04;
+  --dd-accent-sunflower: #eab308;
+  --dd-accent-forest: #166534;
+  --dd-accent-blush: #db2777;
+  --dd-accent-terracotta: #c2410c;
+  --dd-accent: var(--dd-accent-sage);
+
+  /* Legacy sage helpers */
   --color-sage: #5f7a61;
   --color-sage-light: #7a9a7d;
 }
 
 /* Base styles for projector-friendly display */
 body {
-  @apply bg-zinc-50 text-zinc-900 antialiased;
+  background-color: var(--dd-bg);
+  color: var(--dd-text-body);
+  background-image: var(--dd-bg-pattern);
+  background-size: var(--dd-bg-pattern-size);
+  background-repeat: repeat;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .dark body,
 body.dark {
-  @apply bg-zinc-950 text-zinc-100;
+  background-color: var(--dd-bg);
+  color: var(--dd-text-body);
+}
+
+/* Theme pack application */
+.theme-pack-minimalZinc { /* defaults above */ }
+.theme-pack-slateProfessional { /* variables set via JS */ }
+.theme-pack-midnightFocus { /* variables set via JS */ }
+.theme-pack-softSage { /* variables set via JS */ }
+.theme-pack-terracottaWarm { /* variables set via JS */ }
+.theme-pack-graphPaper { /* variables set via JS */ }
+.theme-pack-bohoDots { /* variables set via JS */ }
+.theme-pack-chalkboard { /* variables set via JS */ }
+.theme-pack-corkBoard { /* variables set via JS */ }
+.theme-pack-starrySky { /* variables set via JS */ }
+
+/* Card theming helpers */
+.dd-card {
+  background-color: var(--dd-card-bg);
+  border: 1px solid var(--dd-card-border);
+  border-radius: var(--dd-card-radius);
+  box-shadow: var(--dd-card-shadow);
+  color: var(--dd-text-body);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dd-card-header {
+  border-bottom: 1px solid var(--dd-card-border);
+  border-left: 4px solid var(--dd-card-header-border);
+}
+
+.dd-card-header-no-border {
+  border-left: 4px solid var(--dd-card-header-border);
+}
+
+.dd-text-heading {
+  color: var(--dd-text-heading);
+}
+
+.dd-text-muted {
+  color: var(--dd-text-muted);
+}
+
+.dd-bg-secondary {
+  background-color: var(--dd-card-bg-secondary);
+}
+
+/* Projector mode: ensure every theme stays high-contrast and pattern-free */
+.projector-mode {
+  --dd-bg-pattern: none !important;
+}
+
+.projector-mode .dd-card {
+  box-shadow: 0 2px 4px 0 rgb(0 0 0 / 0.1) !important;
+}
+
+/* Calm mode: keep structural transitions but suppress decorative motion */
+.calm-mode *,
+.calm-mode *::before,
+.calm-mode *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
 }

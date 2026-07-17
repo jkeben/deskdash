@@ -46,6 +46,7 @@ export function useData() {
 
 const DEFAULT_SETTINGS = {
   theme: 'light',
+  themePack: 'minimalZinc',
   accentColor: 'sage',
   defaultObjectiveTitle: 'Objectives',
   defaultAgendaTitle: 'Agenda',
@@ -57,7 +58,8 @@ const DEFAULT_SETTINGS = {
   projectorScale: 2,
   studentRoster: [],
   layoutPresets: {},
-  noiseMeterUrl: '',
+  noiseMeterUrl: 'https://jkeben.github.io/deskdash/noise-meter.html',
+  sections: ['Class 1'],
 }
 
 export function DeskDashProvider({ children }) {
@@ -65,6 +67,7 @@ export function DeskDashProvider({ children }) {
   const [selectedDate, setSelectedDate] = useState(() => getLocalDateString())
   const [viewMode, setViewMode] = useState('teacher')
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [selectedSection, setSelectedSection] = useState(() => (DEFAULT_SETTINGS.sections || ['Class 1'])[0])
 
   /* ---- Data State (sheet-backed) ---- */
   const [dailyPlans, setDailyPlans] = useState({})
@@ -110,10 +113,8 @@ export function DeskDashProvider({ children }) {
     debounce((dateStr, planData) => {
       runGAS('saveDailyPlan', dateStr, planData).then(() => {
         if (cacheRef.current) {
-          cacheRef.current.dailyPlans = {
-            ...cacheRef.current.dailyPlans,
-            [dateStr]: { ...(cacheRef.current.dailyPlans[dateStr] || {}), ...planData },
-          }
+          if (!cacheRef.current.dailyPlans[dateStr]) cacheRef.current.dailyPlans[dateStr] = {}
+          cacheRef.current.dailyPlans[dateStr][planData.section] = planData
         }
       })
     }, 500)
@@ -137,12 +138,13 @@ export function DeskDashProvider({ children }) {
 
   /* ---- Data Mutations ---- */
   const saveDailyPlan = useCallback((dateStr, planData) => {
+    const enriched = { ...planData, section: selectedSection }
     setDailyPlans((prev) => ({
       ...prev,
-      [dateStr]: { ...prev[dateStr], ...planData },
+      [dateStr]: { ...prev[dateStr], [selectedSection]: enriched },
     }))
-    debouncedSaveDailyPlan(dateStr, planData)
-  }, [debouncedSaveDailyPlan])
+    debouncedSaveDailyPlan(dateStr, enriched)
+  }, [debouncedSaveDailyPlan, selectedSection])
 
   const saveSettingsAndSync = useCallback((newSettings) => {
     setSettings(newSettings)
@@ -178,16 +180,25 @@ export function DeskDashProvider({ children }) {
     })
   }, [])
 
+  const deleteSectionFromSheet = useCallback((sectionName) => {
+    return runGAS('deleteSection', sectionName).then((result) => {
+      /* Reload data to refresh dailyPlans after row deletions */
+      loadData()
+      return result
+    })
+  }, [loadData])
+
   const uiValue = {
     selectedDate, setSelectedDate,
     viewMode, setViewMode,
     settings, saveSettings: saveSettingsAndSync,
+    selectedSection, setSelectedSection,
   }
 
   const dataValue = {
     dailyPlans, deadlines, roster,
     loading, error,
-    saveDailyPlan, saveRoster, saveDeadline, deleteDeadline,
+    saveDailyPlan, saveRoster, saveDeadline, deleteDeadline, deleteSection: deleteSectionFromSheet,
     reload: loadData,
   }
 
